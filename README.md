@@ -232,6 +232,14 @@ The authenticated username is stamped onto the `Browser` resource as the
 `selenosis.io/owner` label (`SelenosisOwnerLabelKey` in the browser-controller API), and
 the credentials are stripped from the proxied request before it leaves the hub.
 
+Only the owner can use the session: the hub passes the username to the `seleniferous`
+sidecar, which rejects everyone else as if the session did not exist. This needs an
+up-to-date `seleniferous` image in every `BrowserConfig`; an older sidecar does not check
+the owner. Requests without the owner header are rejected too, so upgrade browser-ui no
+later than selenosis. The sidecar trusts the caller, so restrict
+access to its port (`4445`) with a `NetworkPolicy` that allows only selenosis and browser-ui
+(browser-ui connects to it directly for VNC).
+
 Because ownership lives on the resource itself, you can use plain Kubernetes tooling to
 attribute, filter, and operate on sessions per user — for example:
 

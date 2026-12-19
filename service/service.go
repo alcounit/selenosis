@@ -652,6 +652,8 @@ func (s *Service) createBrowser(rw http.ResponseWriter, req *http.Request, cfg s
 		return started{}, false
 	}
 
+	setOwnerEnv(req.Context(), &opts)
+
 	setSelenosisLabels(template, opts.Labels)
 	setSelenosisAnnotations(template, opts.Annotations)
 	setSelenosisOptions(template, opts.Containers)
@@ -807,6 +809,27 @@ func setOwnerReference(ctx context.Context, template *browserv1.Browser) {
 		}
 		template.ObjectMeta.Labels[browserv1.SelenosisOwnerLabelKey] = owner.Name
 	}
+}
+
+func setOwnerEnv(ctx context.Context, opts *selenosisOptions) {
+	for _, container := range opts.Containers {
+		delete(container.Env, auth.OwnerEnv)
+	}
+
+	owner, ok := auth.OwnerFrom(ctx)
+	if !ok {
+		return
+	}
+
+	if opts.Containers == nil {
+		opts.Containers = map[string]containerOption{}
+	}
+	sidecar := opts.Containers[sidecarContainerName]
+	if sidecar.Env == nil {
+		sidecar.Env = map[string]string{}
+	}
+	sidecar.Env[auth.OwnerEnv] = owner.Name
+	opts.Containers[sidecarContainerName] = sidecar
 }
 
 func writeErrorResponse(rw http.ResponseWriter, status int, err *selenium.SeleniumError) {

@@ -125,6 +125,7 @@ func main() {
 func basicAuthMiddleware(authStore *auth.AuthStore, log zerolog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			req.Header.Del(auth.OwnerHeader)
 			if authStore != nil {
 				user, pass, ok := req.BasicAuth()
 				if !ok || !authStore.Authenticate(user, pass) {
@@ -133,6 +134,8 @@ func basicAuthMiddleware(authStore *auth.AuthStore, log zerolog.Logger) func(htt
 					return
 				}
 				req.URL.User = nil
+				req.Header.Del("Authorization")
+				req.Header.Set(auth.OwnerHeader, user)
 				req = req.WithContext(auth.WithOwner(req.Context(), auth.Owner{Name: user}))
 			}
 			next.ServeHTTP(rw, req)
